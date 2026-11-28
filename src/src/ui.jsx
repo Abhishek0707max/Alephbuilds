@@ -13,6 +13,24 @@ const kill = (tw) => {
 export function VantaBg() {
   const ref = useRef(null)
   useEffect(() => {
+    let fx
+    try {
+      if (window.VANTA && window.VANTA.NET) {
+        fx = window.VANTA.NET({
+          el: ref.current,
+          mouseControls: true, touchControls: true, gyroControls: false,
+          minHeight: 200, minWidth: 200, scale: 1, scaleMobile: 1,
+          color: 0x8b6cff, backgroundColor: 0x07070b,
+          points: 10, maxDistance: 22, spacing: 18,
+        })
+      }
+    } catch (e) { console.warn(e) }
+    return () => fx && fx.destroy()
+  }, [])
+  return <div ref={ref} className="vanta" />
+}
+  const ref = useRef(null)
+  useEffect(() => {
     const fx = NET({
       el: ref.current, THREE,
       mouseControls: true, touchControls: true, gyroControls: false,
