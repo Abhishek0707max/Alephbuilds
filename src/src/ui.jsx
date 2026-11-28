@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 
-
 gsap.registerPlugin(ScrollTrigger)
 
 const kill = (tw) => {
@@ -24,21 +23,10 @@ export function VantaBg() {
           points: 10, maxDistance: 22, spacing: 18,
         })
       }
-    } catch (e) { console.warn(e) }
-    return () => fx && fx.destroy()
-  }, [])
-  return <div ref={ref} className="vanta" />
-}
-  const ref = useRef(null)
-  useEffect(() => {
-    const fx = NET({
-      el: ref.current, THREE,
-      mouseControls: true, touchControls: true, gyroControls: false,
-      minHeight: 200, minWidth: 200, scale: 1, scaleMobile: 1,
-      color: 0x8b6cff, backgroundColor: 0x07070b,
-      points: 10, maxDistance: 22, spacing: 18,
-    })
-    return () => fx && fx.destroy()
+    } catch (e) {
+      console.warn(e)
+    }
+    return () => { if (fx) fx.destroy() }
   }, [])
   return <div ref={ref} className="vanta" />
 }
@@ -188,7 +176,10 @@ export function ClickSpark() {
         d.style.top = e.clientY + 'px'
         document.body.appendChild(d)
         const a = (Math.PI * 2 * i) / 8
-        gsap.to(d, { x: Math.cos(a) * 40, y: Math.sin(a) * 40, opacity: 0, duration: 0.6, ease: 'power2.out', onComplete: () => d.remove() })
+        gsap.to(d, {
+          x: Math.cos(a) * 40, y: Math.sin(a) * 40, opacity: 0, duration: 0.6, ease: 'power2.out',
+          onComplete: () => d.remove(),
+        })
       }
     }
     document.addEventListener('click', click)
