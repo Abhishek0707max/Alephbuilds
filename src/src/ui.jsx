@@ -1,8 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import * as THREE from 'three'
-import NET from 'vanta/dist/vanta.net.min'
+
 
 gsap.registerPlugin(ScrollTrigger)
 
