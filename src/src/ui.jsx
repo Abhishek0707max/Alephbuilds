@@ -1,0 +1,212 @@
+import { useEffect, useRef } from 'react'
+import { gsap } from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import * as THREE from 'three'
+import NET from 'vanta/dist/vanta.net.min'
+
+gsap.registerPlugin(ScrollTrigger)
+
+const kill = (tw) => {
+  if (tw.scrollTrigger) tw.scrollTrigger.kill()
+  tw.kill()
+}
+
+export function VantaBg() {
+  const ref = useRef(null)
+  useEffect(() => {
+    const fx = NET({
+      el: ref.current, THREE,
+      mouseControls: true, touchControls: true, gyroControls: false,
+      minHeight: 200, minWidth: 200, scale: 1, scaleMobile: 1,
+      color: 0x8b6cff, backgroundColor: 0x07070b,
+      points: 10, maxDistance: 22, spacing: 18,
+    })
+    return () => fx && fx.destroy()
+  }, [])
+  return <div ref={ref} className="vanta" />
+}
+
+export function SplitText({ text, className = '' }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const tw = gsap.from(ref.current.querySelectorAll('.ch'), {
+      yPercent: 110, opacity: 0, duration: 0.9, ease: 'power4.out', stagger: 0.03, delay: 0.2,
+    })
+    return () => tw.kill()
+  }, [])
+  return (
+    <span ref={ref} className={className} aria-label={text}>
+      {text.split(' ').map((w, wi) => (
+        <span key={wi}>
+          <span className="word" aria-hidden="true">
+            {[...w].map((c, ci) => <span className="ch" key={ci}>{c}</span>)}
+          </span>{' '}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+export function BlurText({ text, className = '' }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const tw = gsap.fromTo(
+      ref.current.querySelectorAll('.bw'),
+      { opacity: 0, filter: 'blur(10px)', y: 20 },
+      { opacity: 1, filter: 'blur(0px)', y: 0, stagger: 0.05, duration: 0.8, ease: 'power3.out',
+        scrollTrigger: { trigger: ref.current, start: 'top 90%' } }
+    )
+    return () => kill(tw)
+  }, [])
+  return (
+    <p ref={ref} className={className}>
+      {text.split(' ').map((w, i) => <span className="bw" key={i}>{w}{' '}</span>)}
+    </p>
+  )
+}
+
+export const GradientText = ({ children }) => <span className="gradient-text">{children}</span>
+export const ShinyText = ({ children }) => <span className="shiny">{children}</span>
+
+export function Reveal({ children, className = '', delay = 0 }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const tw = gsap.from(ref.current, {
+      opacity: 0, y: 60, duration: 1, delay, ease: 'power3.out',
+      scrollTrigger: { trigger: ref.current, start: 'top 90%' },
+    })
+    return () => kill(tw)
+  }, [delay])
+  return <div ref={ref} className={className}>{children}</div>
+}
+
+export function Magnet({ children, strength = 0.35 }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const el = ref.current
+    const xTo = gsap.quickTo(el, 'x', { duration: 0.5, ease: 'power3.out' })
+    const yTo = gsap.quickTo(el, 'y', { duration: 0.5, ease: 'power3.out' })
+    const move = (e) => {
+      const r = el.getBoundingClientRect()
+      xTo((e.clientX - (r.left + r.width / 2)) * strength)
+      yTo((e.clientY - (r.top + r.height / 2)) * strength)
+    }
+    const leave = () => { xTo(0); yTo(0) }
+    el.addEventListener('mousemove', move)
+    el.addEventListener('mouseleave', leave)
+    return () => {
+      el.removeEventListener('mousemove', move)
+      el.removeEventListener('mouseleave', leave)
+    }
+  }, [strength])
+  return <div ref={ref} className="magnet">{children}</div>
+}
+
+export function SpotlightCard({ children, className = '' }) {
+  const ref = useRef(null)
+  const set = (x, y) => {
+    const r = ref.current.getBoundingClientRect()
+    ref.current.style.setProperty('--mx', x - r.left + 'px')
+    ref.current.style.setProperty('--my', y - r.top + 'px')
+  }
+  return (
+    <div
+      ref={ref}
+      className={'spot hoverable ' + className}
+      onMouseMove={(e) => set(e.clientX, e.clientY)}
+      onTouchMove={(e) => set(e.touches[0].clientX, e.touches[0].clientY)}
+    >
+      {children}
+    </div>
+  )
+}
+
+export function TiltedCard({ children, style }) {
+  const ref = useRef(null)
+  const move = (e) => {
+    const r = ref.current.getBoundingClientRect()
+    const px = (e.clientX - r.left) / r.width - 0.5
+    const py = (e.clientY - r.top) / r.height - 0.5
+    gsap.to(ref.current, { rotateY: px * 16, rotateX: -py * 16, duration: 0.4, transformPerspective: 800, ease: 'power2.out' })
+  }
+  const leave = () => gsap.to(ref.current, { rotateX: 0, rotateY: 0, duration: 0.6, ease: 'power3.out' })
+  return (
+    <div ref={ref} className="tilt hoverable" style={style} onMouseMove={move} onMouseLeave={leave}>
+      {children}
+    </div>
+  )
+}
+
+export function Marquee({ items }) {
+  return (
+    <div className="marquee">
+      <div className="track">
+        {[...items, ...items].map((t, i) => <span key={i}>{t}<i>✦</i></span>)}
+      </div>
+    </div>
+  )
+}
+
+export function CountUp({ to, suffix = '' }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const obj = { v: 0 }
+    const tw = gsap.to(obj, {
+      v: to, duration: 2, ease: 'power2.out',
+      onUpdate: () => { if (ref.current) ref.current.textContent = Math.round(obj.v) + suffix },
+      scrollTrigger: { trigger: ref.current, start: 'top 92%', once: true },
+    })
+    return () => kill(tw)
+  }, [to, suffix])
+  return <span ref={ref}>0{suffix}</span>
+}
+
+export function ClickSpark() {
+  useEffect(() => {
+    const click = (e) => {
+      for (let i = 0; i < 8; i++) {
+        const d = document.createElement('div')
+        d.className = 'spark'
+        d.style.left = e.clientX + 'px'
+        d.style.top = e.clientY + 'px'
+        document.body.appendChild(d)
+        const a = (Math.PI * 2 * i) / 8
+        gsap.to(d, { x: Math.cos(a) * 40, y: Math.sin(a) * 40, opacity: 0, duration: 0.6, ease: 'power2.out', onComplete: () => d.remove() })
+      }
+    }
+    document.addEventListener('click', click)
+    return () => document.removeEventListener('click', click)
+  }, [])
+  return null
+}
+
+export function Cursor() {
+  const ref = useRef(null)
+  useEffect(() => {
+    if (!window.matchMedia('(hover: hover)').matches) return
+    const el = ref.current
+    const xTo = gsap.quickTo(el, 'x', { duration: 0.25, ease: 'power3' })
+    const yTo = gsap.quickTo(el, 'y', { duration: 0.25, ease: 'power3' })
+    const move = (e) => { xTo(e.clientX); yTo(e.clientY) }
+    const over = (e) => el.classList.toggle('big', !!e.target.closest('a,button,.hoverable'))
+    window.addEventListener('mousemove', move)
+    window.addEventListener('mouseover', over)
+    return () => {
+      window.removeEventListener('mousemove', move)
+      window.removeEventListener('mouseover', over)
+    }
+  }, [])
+  return <div ref={ref} className="cursor" />
+}
+
+export function ScrollProgress() {
+  const ref = useRef(null)
+  useEffect(() => {
+    const tw = gsap.to(ref.current, {
+      scaleX: 1, ease: 'none',
+      scrollTrigger: { start: 0, end: 'max', scrub: 0.3 },
+    })
+    return () => kill(tw)
+  }, [])
+  return <div ref={ref} className="progress" />
+}
